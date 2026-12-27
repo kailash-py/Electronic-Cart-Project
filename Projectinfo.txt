@@ -1,0 +1,37 @@
+Design a web platform UI that is similar to EasyEDA in functionality, but with a key difference focused on students and electronics component buyers.
+
+Concept:
+Users can design circuits on this platform AND purchase the components used in their design from the same platform. It combines a circuit design tool + an e-commerce cart + a project assembly service.
+
+Target Audience:
+Mainly students and hobbyists who need to buy electronic components online for their projects.
+
+Layout of the Workspace (Main Screen):
+1. Left Panel: Component Library
+   - Search bar for components
+   - Categories like Resistors, Capacitors, ICs, Sensors, Motors, Arduino, etc.
+   - Drag-and-drop components from here
+
+2. Center Panel: Canvas / Workspace
+   - This is where users design their circuit
+   - Grid background like EasyEDA
+   - Users drag components from the left panel and drop them here
+   - Top toolbar with tools like wire, delete, zoom, undo, redo, save project
+
+3. Right Panel: THIS IS THE MAIN DIFFERENCE
+   - Instead of only alignment/properties, show a live "Add to Cart" panel
+   - As soon as a user drops a component on the canvas, it should automatically get added to the cart on the right side
+   - Each cart item should show: component name, image/icon, price, and quantity controls (+ / - buttons to increase or decrease quantity)
+   - Show total price at the bottom of the cart
+   - "Buy Components" / Checkout button
+
+4. Bottom-Right Section: Get It Assembled Service
+   - A prominent option/card that says: "Get This Project Built By Us"
+   - Meaning: We will manufacture and assemble the complete project for the user based on their circuit design and deliver it to them
+   - Also add an "Upload Circuit Photo" option: If a user uploads a photo/image of any circuit, we will build the complete project from that photo and deliver it
+
+Design Style:
+- Clean, modern, professional like EasyEDA / Figma
+- Dark or light theme suitable for students
+- Make the right-side cart panel clearly visible and attractive, as it is our main selling point
+- Make it look like a real working product, not a landing page
