@@ -62,10 +62,10 @@ Each component must have: a proper schematic symbol, name, value, and clearly de
 - [x] View pin numbers on the component symbol
 
 ### Category 5: Editing & Project Management
-- [ ] Undo / Redo
-- [ ] Copy / Paste component
+- [x] Undo / Redo
+- [x] Copy / Paste component
 - [ ] Save / Load circuit (save circuit data as JSON in database, load it back exactly)
-- [ ] Export circuit as PNG
+- [x] Export circuit as PNG
 - [ ] Export circuit as SVG
 - [ ] Autosave (auto-save changes every few seconds, show "Saved" status)
 

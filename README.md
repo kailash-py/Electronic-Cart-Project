@@ -25,6 +25,12 @@ frontend/
     library/catalog.ts        the parts shown in the library
     store/editorStore.ts      Zustand store
     geometry.ts               grid, rotation and zoom maths
+    canvasSettings.ts         themes, colours, grid, units and sheet sizes
+    circuit.ts                design check, netlist and bill of materials
+    project.ts                save/open project files, browser autosave
+    exportImage.ts            PNG export
+    shortcuts.ts              keyboard shortcuts
+    store/history.ts          undo and redo
     wiring/engine.ts          90-degree wire routing
     cart/cart.ts              sample prices and cart totals
     components/

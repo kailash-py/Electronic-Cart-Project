@@ -23,7 +23,7 @@ export interface View {
 }
 
 // "|| 0" turns -0 into 0.
-export const snap = (value: number) => Math.round(value / GRID) * GRID || 0;
+export const snap = (value: number, step: number = GRID) => Math.round(value / step) * step || 0;
 
 /** Rotates clockwise (screen coordinates) in steps of 90 degrees. */
 export function rotatePoint({ x, y }: Point, rotation: number): Point {
@@ -72,6 +72,28 @@ export function rotateBounds(b: Bounds, rotation: number): Bounds {
   const a = rotatePoint({ x: b.x, y: b.y }, rotation);
   const c = rotatePoint({ x: b.x + b.width, y: b.y + b.height }, rotation);
   return { x: Math.min(a.x, c.x), y: Math.min(a.y, c.y), width: Math.abs(c.x - a.x), height: Math.abs(c.y - a.y) };
+}
+
+/** How a part is turned on the canvas: mirrored left-to-right first, then rotated. */
+export interface Orientation {
+  rotation: number;
+  mirrored?: boolean;
+}
+
+export const orientPoint = ({ x, y }: Point, { rotation, mirrored }: Orientation): Point =>
+  rotatePoint({ x: mirrored ? -x || 0 : x, y }, rotation);
+
+export const orientBounds = (b: Bounds, { rotation, mirrored }: Orientation): Bounds =>
+  rotateBounds(mirrored ? { ...b, x: -(b.x + b.width) || 0 } : b, rotation);
+
+export type Turn = 'cw' | 'ccw' | 'flipH' | 'flipV';
+
+/** The orientation after turning or flipping a part as it currently appears on screen. */
+export function turned({ rotation, mirrored }: Orientation, turn: Turn): Required<Orientation> {
+  const to = (degrees: number, flip = !!mirrored) => ({ rotation: (degrees + 360) % 360, mirrored: flip });
+  if (turn === 'cw') return to(rotation + 90);
+  if (turn === 'ccw') return to(rotation - 90);
+  return to(turn === 'flipH' ? -rotation : 180 - rotation, !mirrored);
 }
 
 export const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));

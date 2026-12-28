@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { buildCart, formatPrice, type CartLine } from '../cart/cart';
 import { useEditorStore } from '../store/editorStore';
+import { useProjectParts } from '../store/useProject';
 import AssemblyDialog from './AssemblyDialog';
 import { CartIcon, MinusIcon, PlusIcon, ToolIcon, UploadIcon } from './icons';
 import SymbolThumbnail from './SymbolThumbnail';
@@ -57,14 +58,14 @@ function CartItem({ line }: { line: CartLine }) {
 }
 
 export default function CartPanel() {
-  const components = useEditorStore((s) => s.components);
+  const components = useProjectParts();
   const extras = useEditorStore((s) => s.cartExtras);
   const { lines, itemCount, total } = useMemo(() => buildCart(components, extras), [components, extras]);
   const [dialog, setDialog] = useState<'form' | 'photo' | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
 
   return (
-    <aside aria-label="Shopping cart" className="flex w-72 shrink-0 flex-col border-l border-slate-200 bg-slate-50">
+    <section aria-label="Shopping cart" className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-2.5 text-white">
         <CartIcon className="h-5 w-5" />
         <h2 className="text-sm font-bold">Your Cart</h2>
@@ -136,6 +137,6 @@ export default function CartPanel() {
       </div>
 
       {dialog && <AssemblyDialog startWithPhoto={dialog === 'photo'} onClose={closeDialog} />}
-    </aside>
+    </section>
   );
 }

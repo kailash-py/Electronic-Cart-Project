@@ -1,7 +1,8 @@
 // Custom wiring engine: finds tidy 90-degree paths between pins.
-import { bodyBounds, rotateBounds, rotatePoint, type Bounds, type Point } from '../geometry';
+import { bodyBounds, orientBounds, orientPoint, type Bounds, type Point } from '../geometry';
 import { getDef, getSymbol } from '../library/catalog';
 import type { CircuitComponent, Wire } from '../store/editorStore';
+import type { WireMode } from '../store/toolOptions';
 
 /** A wire end. `out` is the direction a wire should leave a pin (away from the body). */
 export interface End extends Point {
@@ -23,11 +24,11 @@ export function pinEnd(components: CircuitComponent[], ref: string): End | null 
   const component = components.find((c) => c.id === componentId);
   const pin = component && getSymbol(component.type, component.value).pins.find((p) => p.number === number);
   if (!component || !pin) return null;
-  const at = rotatePoint(pin, component.rotation);
+  const at = orientPoint(pin, component);
   const end = { x: component.x + at.x, y: component.y + at.y };
   // Net items (junctions, labels) can be joined from any direction.
   if (!getDef(component.type).symbolId) return end;
-  return { ...end, out: rotatePoint({ x: -pin.dx || 0, y: -pin.dy || 0 }, component.rotation) };
+  return { ...end, out: orientPoint({ x: -pin.dx || 0, y: -pin.dy || 0 }, component) };
 }
 
 const toPoints = (flat: number[]) => Array.from({ length: flat.length / 2 }, (_, i) => ({ x: flat[i * 2], y: flat[i * 2 + 1] }));
@@ -40,14 +41,23 @@ export function splitPath(points: number[], near: Point) {
     const a = path[i - 1];
     const b = path[i];
     const clamp = (v: number, p: number, q: number) => Math.min(Math.max(p, q), Math.max(Math.min(p, q), v));
-    const at = { x: clamp(near.x, a.x, b.x), y: clamp(near.y, a.y, b.y) };
+    let at = { x: clamp(near.x, a.x, b.x), y: clamp(near.y, a.y, b.y) };
+    if (a.x !== b.x && a.y !== b.y) {
+      // Slanted segment: take the nearest point on the line itself.
+      const length = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      const t = Math.min(1, Math.max(0, ((near.x - a.x) * (b.x - a.x) + (near.y - a.y) * (b.y - a.y)) / length));
+      at = { x: Math.round(a.x + t * (b.x - a.x)), y: Math.round(a.y + t * (b.y - a.y)) };
+    }
     const distance = Math.hypot(at.x - near.x, at.y - near.y);
     if (!best || distance < best.distance) best = { index: i, at, distance };
   }
   if (!best) return null;
   const { index, at } = best;
-  const head = simplify([...path.slice(0, index), at]);
-  const tail = simplify([at, ...path.slice(index)]);
+  // Slanted wires must not have "straight runs" merged away.
+  const slanted = path.some((p, i) => i > 0 && p.x !== path[i - 1].x && p.y !== path[i - 1].y);
+  const tidy = slanted ? (p: Point[]) => p.filter((q, i) => !i || !same(q, p[i - 1])) : simplify;
+  const head = tidy([...path.slice(0, index), at]);
+  const tail = tidy([at, ...path.slice(index)]);
   const flat = (p: Point[]) => p.flatMap((q) => [q.x, q.y]);
   // The bends become fixed corners, so both halves keep their shape.
   return { at, head: flat(head), tail: flat(tail), before: head.slice(1, -1), after: tail.slice(1, -1) };
@@ -56,7 +66,7 @@ export function splitPath(points: number[], near: Point) {
 /** Component bodies that wires should go around. */
 export function obstaclesOf(components: CircuitComponent[]): Bounds[] {
   return components.filter((c) => getDef(c.type).symbolId).map((c) => {
-    const b = rotateBounds(bodyBounds(getSymbol(c.type)), c.rotation);
+    const b = orientBounds(bodyBounds(getSymbol(c.type)), c);
     return { x: c.x + b.x, y: c.y + b.y, width: b.width, height: b.height };
   });
 }
@@ -172,6 +182,45 @@ export function route(from: End, corners: Point[], to: End, obstacles: Bounds[] 
   return simplify(path).flatMap((p) => [p.x, p.y]);
 }
 
+/** A route in the chosen style: 90 degree (auto-routed), 45 degree or straight. */
+export function routeWire(mode: WireMode | undefined, from: End, corners: Point[], to: End, obstacles: Bounds[] = []) {
+  if (!mode || mode === 'orthogonal') return route(from, corners, to, obstacles);
+  const stops: Point[] = [from, ...corners, to];
+  const path: Point[] = [stops[0]];
+  for (let i = 1; i < stops.length; i += 1) {
+    const a = stops[i - 1];
+    const b = stops[i];
+    if (mode === '45') {
+      // A diagonal step, then whatever is left straight.
+      const d = Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      path.push({ x: a.x + Math.sign(b.x - a.x) * d, y: a.y + Math.sign(b.y - a.y) * d });
+    }
+    path.push(b);
+  }
+  return path.filter((p, i) => !i || !same(p, path[i - 1])).flatMap((p) => [p.x, p.y]);
+}
+
+/**
+ * Drags one straight segment of a 90 degree wire sideways to `value` (a y for horizontal
+ * segments, an x for vertical ones). The two ends stay on their pins.
+ */
+export function moveSegment(points: number[], index: number, value: number): number[] {
+  const path = toPoints(points);
+  const a = path[index];
+  const b = path[index + 1];
+  if (!a || !b || (a.x !== b.x && a.y !== b.y)) return points;
+  const shift = (p: Point) => (a.y === b.y ? { x: p.x, y: value } : { x: value, y: p.y });
+  const moved = [
+    ...path.slice(0, index),
+    ...(index === 0 ? [a] : []),
+    shift(a),
+    shift(b),
+    ...(index === path.length - 2 ? [b] : []),
+    ...path.slice(index + 2),
+  ];
+  return simplify(moved).flatMap((p) => [p.x, p.y]);
+}
+
 /** Recomputes the path of every wire attached to one of the changed components. */
 export function rerouteWires(wires: Wire[], components: CircuitComponent[], changedId: string): Wire[] {
   const obstacles = obstaclesOf(components);
@@ -179,6 +228,6 @@ export function rerouteWires(wires: Wire[], components: CircuitComponent[], chan
     if (![wire.fromPin, wire.toPin].some((ref) => parsePinRef(ref).componentId === changedId)) return wire;
     const from = pinEnd(components, wire.fromPin);
     const to = pinEnd(components, wire.toPin);
-    return from && to ? { ...wire, points: route(from, wire.corners, to, obstacles) } : wire;
+    return from && to ? { ...wire, points: routeWire(wire.mode, from, wire.corners, to, obstacles) } : wire;
   });
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type Konva from 'konva';
 import { Circle, Group } from 'react-konva';
+import { paletteOf } from '../../canvasSettings';
+import { isShapeKind } from '../../drawing';
 import { getSymbol } from '../../library/catalog';
 import { useEditorStore } from '../../store/editorStore';
 import { pinEnd, pinRef } from '../../wiring/engine';
@@ -11,6 +13,7 @@ export default function PinLayer() {
   const wires = useEditorStore((s) => s.wires);
   const draftFrom = useEditorStore((s) => s.draft?.fromPin);
   const tool = useEditorStore((s) => s.tool);
+  const { wire: wireColor, background } = paletteOf(useEditorStore((s) => s.settings));
   const [hovered, setHovered] = useState<string | null>(null);
 
   const uses = new Map<string, number>();
@@ -24,7 +27,7 @@ export default function PinLayer() {
   };
 
   return (
-    <Group listening={tool !== 'bus' && tool !== 'junction' && tool !== 'text'}>
+    <Group listening={tool !== 'bus' && tool !== 'junction' && tool !== 'text' && tool !== 'erase' && !isShapeKind(tool)}>
       {components.flatMap((c) =>
         getSymbol(c.type, c.value).pins.map((p) => {
           const ref = pinRef(c.id, p.number);
@@ -40,9 +43,9 @@ export default function PinLayer() {
               x={at.x}
               y={at.y}
               radius={radius}
-              stroke={active ? '#2563eb' : '#16a34a'}
+              stroke={active ? '#2563eb' : wireColor}
               strokeWidth={1.2}
-              fill={(junction ? count > 1 : count > 0) ? '#16a34a' : '#ffffff'}
+              fill={(junction ? count > 1 : count > 0) ? wireColor : background}
               hitStrokeWidth={10}
               // Konva starts drags from mouse/touch events, so those (not pointer events)
               // must be cancelled to stop the stage from panning.

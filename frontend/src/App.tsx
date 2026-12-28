@@ -1,50 +1,37 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import ShortcutsDialog from './components/ShortcutsDialog';
+import { onKeyDown } from './shortcuts';
 import CanvasStage from './components/canvas/CanvasStage';
-import CartPanel from './components/CartPanel';
+import RightPanel from './components/RightPanel';
 import Header from './components/Header';
 import LibraryPanel from './components/LibraryPanel';
 import ToolRail from './components/ToolRail';
 import { useEditorStore } from './store/editorStore';
+import { useProjectParts, useProjectWires } from './store/useProject';
 import { TOOLS } from './tools';
 
 export default function App() {
-  const parts = useEditorStore((s) => s.components.filter((c) => c.ref).length);
-  const wireCount = useEditorStore((s) => s.wires.length);
+  const parts = useProjectParts().filter((c) => c.ref).length;
+  const wireCount = useProjectWires().length;
   const tool = useEditorStore((s) => s.tool);
   const active = TOOLS.find((t) => t.id === tool)!;
 
+  const [help, setHelp] = useState(false);
+
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Leave typing in text fields alone.
-      if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const s = useEditorStore.getState();
-      const shortcut = TOOLS.find((t) => t.key.toLowerCase() === e.key.toLowerCase());
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        e.preventDefault();
-        s.deleteSelected();
-      } else if (e.key.toLowerCase() === 'r') {
-        s.rotateSelected();
-      } else if (e.key === 'Enter') {
-        s.finishDrawing();
-      } else if (e.key === 'Escape') {
-        s.escape();
-      } else if (shortcut) {
-        s.setTool(shortcut.id);
-      }
-    };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   return (
     <div className="flex h-full flex-col text-slate-800">
-      <Header />
+      <Header onHelp={() => setHelp(true)} />
+      {help && <ShortcutsDialog onClose={() => setHelp(false)} />}
       <div className="flex min-h-0 flex-1">
         <LibraryPanel />
         <ToolRail />
         <CanvasStage />
-        <CartPanel />
+        <RightPanel />
       </div>
       <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-slate-200 bg-white px-3 text-[11px] text-slate-500">
         <span className="font-semibold text-blue-700">{active.name}</span>

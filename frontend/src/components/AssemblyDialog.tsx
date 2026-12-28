@@ -1,6 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { assemblyEstimate, buildCart, formatPrice } from '../cart/cart';
 import { useEditorStore } from '../store/editorStore';
+import { everyComponent, listSheets } from '../store/sheets';
+import { useProjectParts } from '../store/useProject';
 import { UploadIcon } from './icons';
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -10,14 +12,14 @@ const field =
 /** Builds the request file. There is no order server yet, so nothing is sent anywhere. */
 function downloadRequest(contact: Record<string, string>, photo: { name: string; data: string } | null) {
   const s = useEditorStore.getState();
-  const cart = buildCart(s.components, s.cartExtras);
+  const cart = buildCart(everyComponent(s), s.cartExtras);
   const request = {
     project: s.projectName,
     contact,
     parts: cart.lines.map(({ name, value, quantity, unitPrice }) => ({ name, value, quantity, unitPrice })),
     partsTotal: cart.total,
     assemblyEstimate: assemblyEstimate(cart.itemCount),
-    circuit: { components: s.components, wires: s.wires, buses: s.buses },
+    circuit: { sheets: listSheets(s) },
     photo,
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(request, null, 2)], { type: 'application/json' }));
@@ -29,7 +31,7 @@ function downloadRequest(contact: Record<string, string>, photo: { name: string;
 }
 
 export default function AssemblyDialog({ startWithPhoto, onClose }: { startWithPhoto: boolean; onClose: () => void }) {
-  const components = useEditorStore((s) => s.components);
+  const components = useProjectParts();
   const extras = useEditorStore((s) => s.cartExtras);
   const cart = buildCart(components, extras);
   const [photo, setPhoto] = useState<{ name: string; data: string } | null>(null);

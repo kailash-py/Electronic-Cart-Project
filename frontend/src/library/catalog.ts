@@ -147,6 +147,9 @@ const NET_ITEMS: ComponentDef[] = [
   ['noconnect', 'No Connect', ''],
   ['busentry', 'Bus Entry', ''],
   ['text', 'Text Note', 'Note'],
+  ['agnd', 'Analog Ground', 'AGND'],
+  ['earth', 'Earth Ground', 'EARTH'],
+  ['probe', 'Voltage Probe', 'PR1'],
 ].map(([type, name, value]) => ({ type, name, value, category: 'Net', prefix: '', symbolId: '', keywords: '' }));
 
 const BY_TYPE = new Map([...CATALOG, ...NET_ITEMS].map((d) => [d.type, d]));

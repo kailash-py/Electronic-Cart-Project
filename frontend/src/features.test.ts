@@ -133,7 +133,7 @@ describe('wiring', () => {
       store().setTool(id);
       store().clickCanvas({ x: 100, y: 100 });
     }
-    expect(store().components).toHaveLength(7);
+    expect(store().components).toHaveLength(11);
     store().setTool('netlabel');
     store().clickCanvas({ x: 0, y: 0 });
     const names = store().components.filter((c) => c.type === 'netlabel').map((c) => c.value);
